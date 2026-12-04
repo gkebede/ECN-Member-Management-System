@@ -24,6 +24,7 @@ export default function MemberCard({ member, onDeleteClick }: Props) {
   const store = useStore();
   const { memberStore } = store;
   const { loadMember, setEditMode } = memberStore;
+    const addresses = member.addresses ?? [];
   
   // State for expand/collapse
   const [showFamilyMembers, setShowFamilyMembers] = useState(false);

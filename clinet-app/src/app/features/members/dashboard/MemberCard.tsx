@@ -20,11 +20,11 @@ type Props = {
 };
 
 export default function MemberCard({ member, onDeleteClick }: Props) {
+  const addresses = member.addresses ?? [];
   const navigate = useNavigate();
   const store = useStore();
   const { memberStore } = store;
   const { loadMember, setEditMode } = memberStore;
-    const addresses = member.addresses ?? [];
   
   // State for expand/collapse
   const [showFamilyMembers, setShowFamilyMembers] = useState(false);
@@ -59,7 +59,7 @@ export default function MemberCard({ member, onDeleteClick }: Props) {
     return amount.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
   };
 
-  const formatAddressLine = (address?: Member['addresses'][number]) => {
+  const formatAddressLine = (address?: NonNullable<Member['addresses']>[number]) => {
     if (!address) return 'N/A';
     const main = [address.street, address.city, address.state].filter(Boolean).join(', ');
     const zip = address.zipCode ? ` ${address.zipCode}` : '';
@@ -92,10 +92,10 @@ export default function MemberCard({ member, onDeleteClick }: Props) {
               <Typography variant="h6" sx={{ fontWeight: 'bold', color: '#006663', mb: 1 }}>
                 Addresses
               </Typography>
-              {member.addresses && member.addresses.length > 0 ? (
+              {addresses.length > 0 ? (
                 <Paper variant="outlined" sx={{ borderRadius: 2 }}>
                   <List disablePadding>
-                    {member.addresses.map((addr, idx) => (
+                    {addresses.map((addr, idx) => (
                       <Box component="li" key={addr.id || idx}>
                         <ListItem alignItems="flex-start" sx={{ py: 1.5 }}>
                           <ListItemIcon sx={{ minWidth: 40, color: '#006663' }}>
@@ -110,7 +110,7 @@ export default function MemberCard({ member, onDeleteClick }: Props) {
                             }
                           />
                         </ListItem>
-                        {idx < member.addresses.length - 1 && <Divider component="div" />}
+                        {idx < addresses.length - 1 && <Divider component="div" />}
                       </Box>
                     ))}
                   </List>

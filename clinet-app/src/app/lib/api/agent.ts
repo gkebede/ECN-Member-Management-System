@@ -1,3 +1,4 @@
+import apiConfig from "../../../api-config.json";
 
 import axios, { AxiosError, type AxiosRequestConfig, type AxiosResponse } from "axios";
 import type { Member, MemberFileDto, Result, User } from "../types";
@@ -7,7 +8,9 @@ import { router } from "../../router/Routes";
  
  
 
-axios.defaults.baseURL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+axios.defaults.baseURL =
+  import.meta.env.VITE_API_URL ||
+  (import.meta.env.DEV ? "http://localhost:5000/api" : apiConfig.apiUrl);
 
 axios.get("/users")
   .then(res => console.log(res.data))

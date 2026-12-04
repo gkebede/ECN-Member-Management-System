@@ -117,7 +117,10 @@ using (var scope = app.Services.CreateScope())
         var userManager = services.GetRequiredService<UserManager<Member>>();
 
         await context.Database.MigrateAsync();
-        await DbInitializer.SeedData(context, userManager);
+        if (app.Environment.IsDevelopment())
+        {
+            await DbInitializer.SeedData(context, userManager);
+        }
     }
     catch (Exception ex)
     {

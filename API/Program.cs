@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -10,6 +11,8 @@ using Domain;
 using FluentValidation;
 using MediatR;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc.Controllers;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
@@ -54,9 +57,14 @@ builder.Services.AddIdentity<Member, IdentityRole>(options =>
 .AddEntityFrameworkStores<AppDbContext>()
 .AddDefaultTokenProviders();
 
-var signingKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(
-    builder.Configuration["TokenKey"] ??
-    "super-secret-key-that-should-be-at-least-32-characters-long-for-security"));
+var tokenKey = builder.Environment.IsDevelopment()
+    ? builder.Configuration["TokenKey"]
+    : Environment.GetEnvironmentVariable("TokenKey");
+if (string.IsNullOrWhiteSpace(tokenKey) || Encoding.UTF8.GetByteCount(tokenKey) < 64)
+{
+    throw new InvalidOperationException("Configure a TokenKey of at least 64 UTF-8 bytes.");
+}
+var signingKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(tokenKey));
 
 builder.Services
     .AddAuthentication(options =>
@@ -87,7 +95,13 @@ builder.Services
         };
     });
 
-builder.Services.AddAuthorization();
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy("EcnAdministrator", policy => policy
+        .RequireAuthenticatedUser()
+        .AddRequirements(new EcnAdministratorRequirement()));
+});
+builder.Services.AddScoped<IAuthorizationHandler, EcnAdministratorHandler>();
 builder.Services.AddScoped<TokenService>();
 
 builder.Services.AddMediatR(cfg =>
@@ -105,7 +119,14 @@ app.UseStaticFiles();
 app.UseCors(CorsPolicyName);
 app.UseAuthentication();
 app.UseAuthorization();
-app.MapControllers();
+app.MapControllers().Add(endpoint =>
+{
+    var action = endpoint.Metadata.OfType<ControllerActionDescriptor>().FirstOrDefault();
+    if (action?.ControllerTypeInfo.AsType() == typeof(API.Controllers.MembersController))
+    {
+        endpoint.Metadata.Add(new AuthorizeAttribute("EcnAdministrator"));
+    }
+});
 
 using (var scope = app.Services.CreateScope())
 {
@@ -131,3 +152,20 @@ using (var scope = app.Services.CreateScope())
 
 await app.RunAsync();
 
+sealed class EcnAdministratorRequirement : IAuthorizationRequirement
+{
+}
+
+sealed class EcnAdministratorHandler(UserManager<Member> users)
+    : AuthorizationHandler<EcnAdministratorRequirement>
+{
+    protected override async Task HandleRequirementAsync(
+        AuthorizationHandlerContext context, EcnAdministratorRequirement requirement)
+    {
+        var id = context.User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (id is not null && (await users.FindByIdAsync(id))?.IsAdmin == true)
+        {
+            context.Succeed(requirement);
+        }
+    }
+}

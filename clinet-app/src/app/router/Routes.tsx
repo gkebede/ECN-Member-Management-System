@@ -25,6 +25,7 @@ const routes: RouteObject[] = [
       { path: 'login', element: <LoginPage /> },
       { path: 'account', element: <Account /> },
       { path: 'contact', element: <Contact /> },
+      { path: 'about', element: <About /> },
      
       
       // Protected routes - require authentication
@@ -36,7 +37,6 @@ const routes: RouteObject[] = [
           { path: 'edit/:id', element: <MemberFormWrapper /> },
           { path: 'memberList/recipts/:fileId', element: <ReceiptImage /> },
           { path: 'create', element: <MemberFormWrapper /> },
-          { path: 'about', element: <About /> },
         ],
       },
       

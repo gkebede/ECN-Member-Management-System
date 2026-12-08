@@ -70,16 +70,17 @@ function ReceiptImage() {
 
   return (
     <Stack spacing={2} sx={{ maxWidth: 800, mx: "auto", p: 3 }}>
-      <Typography variant="h5">Receipt</Typography>
+      <Typography component="h1" variant="h5" align="center">Receipt</Typography>
       {error && <Alert severity="error">{error}</Alert>}
       {receipt && (
         <>
           {source && mimeType.startsWith("image/") && (
             <Box component="img" src={source} alt={receipt.fileName || "Receipt"}
-              sx={{ maxWidth: "100%", alignSelf: "center" }} />
+              sx={{ display: "block", maxWidth: "100%", height: "auto", alignSelf: "center" }} />
           )}
           {source && !mimeType.startsWith("image/") && (
-            <Button component="a" href={source} download={receipt.fileName || "receipt"}>
+            <Button component="a" href={source} download={receipt.fileName || "receipt"}
+              sx={{ alignSelf: "flex-end" }}>
               Download receipt
             </Button>
           )}
@@ -94,12 +95,20 @@ function ReceiptImage() {
               </label>
             </>
           ) : (
-            receipt.fileDescription && <Typography>{receipt.fileDescription}</Typography>
+            receipt.fileDescription && (
+              <Typography align="left" sx={{ overflowWrap: "anywhere" }}>
+                <strong>Description</strong> {receipt.fileDescription}
+              </Typography>
+            )
           )}
-          {receipt.paymentId && <Typography>Linked payment: {receipt.paymentId}</Typography>}
+          {receipt.paymentId && (
+            <Typography align="left" sx={{ overflowWrap: "anywhere" }}>
+              <strong>Linked payment</strong> {receipt.paymentId}
+            </Typography>
+          )}
         </>
       )}
-      <Stack direction="row" spacing={1}>
+      <Stack direction="row" useFlexGap spacing={1} sx={{ justifyContent: "flex-end", flexWrap: "wrap" }}>
         {editing ? (
           <>
             <Button disabled={busy} onClick={() => { setEditing(false); setError(""); }}>Cancel</Button>

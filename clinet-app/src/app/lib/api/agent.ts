@@ -1,7 +1,7 @@
 import apiConfig from "../../../api-config.json";
 
 import axios, { AxiosError, type AxiosRequestConfig, type AxiosResponse } from "axios";
-import type { Member, MemberFileDto, Result, User } from "../types";
+import type { Member, MemberFile, MemberFileDto, Result, User } from "../types";
 import createMem from "./helper";
 import { router } from "../../router/Routes";
 
@@ -221,6 +221,14 @@ const Members = {
     },
     delete: (id: string) => requests.delete<Result<void>>(`/members/${id}`),
     uploadFiles: (memberId: string, files: File[], fileDescription?: string, paymentId?: string) => uploads(memberId, files, fileDescription, paymentId),
+    getReceipt: (fileId: string) => requests.get<MemberFile>(`/members/receipts/${fileId}`),
+    updateReceipt: (fileId: string, description: string, replacement?: File) => {
+        const form = new FormData();
+        form.append('description', description);
+        if (replacement) form.append('replacement', replacement);
+        return axios.put<MemberFile>(`/members/receipts/${fileId}`, form).then(responseBody);
+    },
+    deleteReceipt: (fileId: string) => requests.delete<void>(`/members/receipts/${fileId}`),
     getFiles: (memberId: string): Promise<MemberFileDto[]> =>
         requests.get<Result<MemberFileDto[]>>(`/members/files/${memberId}`)
             .then(response => response.value ?? []),

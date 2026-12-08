@@ -21,13 +21,10 @@ protected override void OnModelCreating(ModelBuilder builder)
 {
     base.OnModelCreating(builder);
 
-    Console.WriteLine("OnModelCreating executed!"); // Debugging log
-
-    // Define Relationships
     builder.Entity<Member>()
         .HasMany(m => m.FamilyMembers)
-        .WithOne(fm => fm.Member)
-        .HasForeignKey(fm => fm.MemberId)
+        .WithOne(f => f.Member)
+        .HasForeignKey(f => f.MemberId)
         .OnDelete(DeleteBehavior.Cascade);
 
     builder.Entity<Member>()
@@ -37,9 +34,9 @@ protected override void OnModelCreating(ModelBuilder builder)
         .OnDelete(DeleteBehavior.Cascade);
 
     builder.Entity<Member>()
-        .HasMany(mf => mf.MemberFiles)
-        .WithOne(i => i.Member)
-        .HasForeignKey(i => i.MemberId)
+        .HasMany(m => m.MemberFiles)
+        .WithOne(f => f.Member)
+        .HasForeignKey(f => f.MemberId)
         .OnDelete(DeleteBehavior.Cascade);
 
     builder.Entity<Member>()
@@ -48,11 +45,15 @@ protected override void OnModelCreating(ModelBuilder builder)
         .HasForeignKey(p => p.MemberId)
         .OnDelete(DeleteBehavior.Cascade);
 
-  builder.Entity<Member>()
-    .HasMany(m => m.MemberFiles)
-    .WithOne(f => f.Member)
-    .HasForeignKey(f => f.MemberId)
-    .OnDelete(DeleteBehavior.Cascade);
+    builder.Entity<Member>()
+        .HasMany(m => m.Addresses)
+        .WithOne(a => a.Member)
+        .HasForeignKey(a => a.MemberId)
+        .OnDelete(DeleteBehavior.Cascade);
+
+    builder.Entity<MemberFile>()
+        .Property(f => f.Id)
+        .HasConversion<string>();
 
     builder.Entity<MemberFile>()
         .HasOne(f => f.Payment)
@@ -60,16 +61,9 @@ protected override void OnModelCreating(ModelBuilder builder)
         .HasForeignKey(f => f.PaymentId)
         .OnDelete(DeleteBehavior.NoAction);
 
-    builder.Entity<Member>()
-        .HasMany(m => m.Addresses)
-        .WithOne(a => a.Member)
-        .HasForeignKey(a => a.MemberId)
-        .OnDelete(DeleteBehavior.Cascade);
-
-    // Configure decimal precision for PaymentAmount
     builder.Entity<Payment>()
         .Property(p => p.PaymentAmount)
-        .HasColumnType("decimal(18,2)"); // 18 total digits, 2 decimal places
+        .HasColumnType("decimal(18,2)");
 }
 
     }

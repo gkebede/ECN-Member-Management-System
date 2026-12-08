@@ -5,11 +5,13 @@ using Application.Dtos;
 using Application.MediatR;
 using Application.MediatR.Queries;
 using FluentValidation;
+using Microsoft.EntityFrameworkCore;
+using Persistence;
 
 
 namespace API.Controllers
 {
-    public class MembersController : BaseApiController
+    public class MembersController(AppDbContext context) : BaseApiController
     {
 
         [HttpGet]
@@ -100,6 +102,65 @@ namespace API.Controllers
                 return HandleValidationException(ex);
             }
         }
+
+        [HttpGet("receipts/{fileId:guid}")]
+        public async Task<IActionResult> GetReceipt(Guid fileId, CancellationToken cancellationToken)
+        {
+            var receipt = await context.MemberFiles.AsNoTracking()
+                .SingleOrDefaultAsync(file => file.Id == fileId, cancellationToken);
+
+            return receipt is null ? NotFound() : Ok(ToReceiptDto(receipt));
+        }
+
+        [HttpPut("receipts/{fileId:guid}")]
+        [Consumes("multipart/form-data")]
+        public async Task<IActionResult> UpdateReceipt(
+            Guid fileId, [FromForm] string? description, [FromForm] IFormFile? replacement,
+            CancellationToken cancellationToken)
+        {
+            if (replacement is not null &&
+                (replacement.Length == 0 || replacement.Length > 10 * 1024 * 1024 ||
+                 Path.GetExtension(replacement.FileName).ToLowerInvariant() is not (".jpg" or ".jpeg" or ".png" or ".pdf")))
+            {
+                return BadRequest("Choose a JPG, PNG, or PDF file up to 10 MB.");
+            }
+
+            var receipt = await context.MemberFiles.FindAsync(new object[] { fileId }, cancellationToken);
+            if (receipt is null) return NotFound();
+
+            if (replacement is not null)
+            {
+                using var content = new MemoryStream();
+                await replacement.CopyToAsync(content, cancellationToken);
+                receipt.ImageData = content.ToArray();
+                receipt.Size = (int)replacement.Length;
+                receipt.FileName = Path.GetFileName(replacement.FileName);
+            }
+
+            receipt.FileDescription = description?.Trim();
+            await context.SaveChangesAsync(cancellationToken);
+            return Ok(ToReceiptDto(receipt));
+        }
+
+        [HttpDelete("receipts/{fileId:guid}")]
+        public async Task<IActionResult> DeleteReceipt(Guid fileId, CancellationToken cancellationToken)
+        {
+            var deleted = await context.MemberFiles.Where(file => file.Id == fileId)
+                .ExecuteDeleteAsync(cancellationToken);
+
+            return deleted == 0 ? NotFound() : NoContent();
+        }
+
+        private static MemberFileDto ToReceiptDto(MemberFile file) => new()
+        {
+            Id = file.Id.ToString(),
+            FileName = file.FileName,
+            FileDescription = file.FileDescription,
+            ImageData = file.ImageData,
+            MemberId = file.MemberId,
+            PaymentId = file.PaymentId,
+            Size = file.Size
+        };
 
        // uploads files
         [HttpPost("uploads/{memberId}")]

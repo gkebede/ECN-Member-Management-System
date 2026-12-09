@@ -240,33 +240,27 @@ export default function MemberCard({ member, onDeleteClick }: Props) {
                         </TableCell>
                         <TableCell>
                           {(() => {
-                            const files = member.memberFiles ?? [];
-                            const paymentId = pmt.id;
-                            const matchedFile = paymentId
-                              ? files.find(f => f.paymentId === paymentId)
-                              : undefined;
-                            const fallbackFile = files[idx] && files[idx].base64FileData?.trim()
-                              ? files[idx]
-                              : files.find(f => f.base64FileData && f.base64FileData.trim() !== '');
-                            const file = matchedFile || fallbackFile;
+                            const paymentId = pmt.id?.toLowerCase();
+                            const receipts = (member.memberFiles ?? []).filter(
+                              file => file.id && paymentId && file.paymentId?.toLowerCase() === paymentId
+                            );
 
-                            if (!file) {
-                              return "N/A";
-                            }
+                            if (receipts.length === 0) return "N/A";
 
                             return (
-                              <div style={{ marginBottom: "5px" }}>
-                                <RouterLink
-                                  to={`/memberList/recipts/${file.id}`}
-                                  style={{
-                                    textDecoration: "none",
-                                    color: "#007bff",
-                                    cursor: "pointer",
-                                  }}
-                                >
-                                  {file.fileName || "Receipt"}
-                                </RouterLink>
-                              </div>
+                              <Box sx={{ display: "flex", flexDirection: "column", gap: 0.5 }}>
+                                {receipts.map(file => (
+                                  <Button
+                                    key={file.id}
+                                    component={RouterLink}
+                                    to={`/memberList/recipts/${file.id}`}
+                                    size="small"
+                                    sx={{ alignSelf: "flex-start", textTransform: "none" }}
+                                  >
+                                    {file.fileName || "Receipt"}
+                                  </Button>
+                                ))}
+                              </Box>
                             );
                           })()}
                         </TableCell>

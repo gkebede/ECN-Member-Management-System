@@ -21,6 +21,12 @@ const slideIn = keyframes`
   to { opacity: 1; transform: translateX(0); }
 `;
 
+const duesPaymentUrl = URL.canParse(import.meta.env.VITE_STRIPE_PAYMENT_LINK ?? '')
+  ? new URL(import.meta.env.VITE_STRIPE_PAYMENT_LINK)
+  : undefined;
+const stripePaymentLink = duesPaymentUrl?.origin === 'https://buy.stripe.com' &&
+  duesPaymentUrl.pathname.length > 1 ? duesPaymentUrl.href : undefined;
+
 export default function Home() {
   return (
     <Box sx={{ position: 'relative', minHeight: 'calc(100vh - 64px)', overflow: 'hidden' }}>
@@ -124,6 +130,16 @@ export default function Home() {
             >
               Learn More
             </Button>
+            {stripePaymentLink && (
+              <Button
+                href={stripePaymentLink}
+                variant="contained"
+                size="large"
+                endIcon={<ArrowForward />}
+              >
+                Pay Membership Dues
+              </Button>
+            )}
           </Box>
         </Box>
 

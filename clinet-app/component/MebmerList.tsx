@@ -2,7 +2,7 @@ import * as React from 'react';
 import { useState } from 'react';
 import {
   Box, Collapse, IconButton, Table, TableBody, TableCell, TableContainer,
-  Paper, Button, Container, TableHead, TableRow, Typography,
+  Paper, Button, Container, TableHead, TableRow, Typography,f
   TextField,
   InputAdornment,
   TablePagination,
@@ -102,20 +102,53 @@ const MemberList = function ({ members }: Props) {
           </Box>
 
           {searchedMembers.length === 0 ? (
-            <Box sx={{ textAlign: 'center', fontWeight: 700, mb: 2, fontSize: '1.5rem', borderRadius: '1rem', p: 2 }}>
-              <Chip
-                icon={<SpaRounded sx={{ fontSize: '2rem', color: '#006663' }} />}
-                label={
-                  <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', mt: 0.2 }}>
-                    <Box sx={{ backgroundColor: '#fd0101', fontSize: '1.5rem', color: 'white', padding: '1rem', borderRadius: '0.5rem', fontWeight: 700, mb: 1 }}>Sorry</Box>
-                    <Box sx={{ backgroundColor: '#f0f0f0', color: '#000', padding: '1rem .5rem', borderRadius: '0.5rem', fontWeight: 700, fontSize: '1.5rem', textAlign: 'center' }}>
-                      We do not have a member called: {selectedMember.toUpperCase()}
-                    </Box>
-                  </Box>
-                }
-                sx={{ m: 3, backgroundColor: '#fd0101', padding: 2.5, fontSize: '1rem', fontWeight: 700, color: 'white', wordBreak: 'break-word' }}
-              />
-            </Box>
+          
+<Box
+  sx={{
+    display: 'flex',
+    alignItems: 'center',
+    gap: 2,
+    p: 3,
+    borderRadius: 2,
+    backgroundColor: '#FFF4E5',
+    border: '1px solid #FFCC80',
+    color: '#663C00',
+  }}
+>
+  <Box
+    sx={{
+      width: 42,
+      height: 42,
+      borderRadius: '50%',
+      backgroundColor: '#FFE0B2',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      flexShrink: 0,
+      fontSize: '1.4rem',
+    }}
+  >
+    ⚠️
+  </Box>
+
+  <Box>
+    <Typography
+      variant="subtitle1"
+      sx={{ fontWeight: 700 }}
+    >
+      Member not found
+    </Typography>
+
+    <Typography variant="body2">
+      We couldn't find a member named{' '}
+      <Box component="strong" sx={{ fontWeight: 700 }}>
+        {selectedMember.toUpperCase()}
+      </Box>.
+      Please check the name and try again.
+    </Typography>
+  </Box>
+</Box>
+
           ) : (
             <TableContainer component={Paper} sx={{ maxWidth: '100%', margin: 'auto', borderRadius: '1rem' }}>
               <Table aria-label="collapsible table">

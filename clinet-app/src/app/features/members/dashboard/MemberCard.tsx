@@ -163,6 +163,8 @@ export default function MemberCard({ member, onDeleteClick }: Props) {
                             <TableCell><strong>Middle Name</strong></TableCell>
                             <TableCell><strong>Last Name</strong></TableCell>
                             <TableCell><strong>Relationship</strong></TableCell>
+                            <TableCell><strong>Contact role</strong></TableCell>
+                            <TableCell><strong>Contact phone</strong></TableCell>
                           </TableRow>
                         </TableHead>
                         <TableBody>
@@ -182,6 +184,8 @@ export default function MemberCard({ member, onDeleteClick }: Props) {
                                   }}
                                 />
                               </TableCell>
+                              <TableCell>{fm.contactRole || 'N/A'}</TableCell>
+                              <TableCell>{fm.contactPhone || 'N/A'}</TableCell>
                             </TableRow>
                           ))}
                         </TableBody>

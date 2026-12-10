@@ -2,6 +2,7 @@ import { useState, type ChangeEvent, type Dispatch, type SetStateAction } from '
 import {
   Box,
   TextField,
+  MenuItem,
   Button,
   IconButton,
   Typography,
@@ -42,6 +43,7 @@ export default function FamilyMemberFormSection({
   onSave
 }: Props) {
   const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState('');
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [deleteIndex, setDeleteIndex] = useState<number | null>(null);
 
@@ -52,6 +54,7 @@ export default function FamilyMemberFormSection({
     const { name, value } = e.target;
     const updated = [...familymembers];
     updated[index] = { ...updated[index], [name]: value };
+    if (name === 'contactRole' && !value) updated[index].contactPhone = '';
     setFamilyMembers(updated);
   };
 
@@ -90,11 +93,13 @@ export default function FamilyMemberFormSection({
 
   const handleSave = async () => {
     if (!memberId || !onSave) return;
+    setSaveError('');
     setSaving(true);
     try {
       await onSave(familymembers);
     } catch (error) {
       console.error('Failed to save family members:', error);
+      setSaveError('Could not save. Enter a first name, last name, and phone number for each designated contact.');
     } finally {
       setSaving(false);
     }
@@ -103,12 +108,16 @@ export default function FamilyMemberFormSection({
   return (
     <Paper elevation={3} sx={{ padding: 2, marginTop: 2 }}>
       <Box mt={3}>
-        <Typography variant="h6">Family Members</Typography>
+        <Typography variant="h6">Family Members and Contacts</Typography>
+        <Typography variant="body2" color="text.secondary">
+          Adding a beneficiary or emergency contact is optional.
+        </Typography>
+        {saveError && <Typography role="alert" color="error">{saveError}</Typography>}
         {familymembers.map((family, index) => (
           <Box
             key={family.id}
             display="grid"
-            gridTemplateColumns="repeat(6, 1fr)"
+            sx={{ gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, minmax(0, 1fr))' } }}
             gap={2}
             alignItems="center"
             mt={2}
@@ -116,6 +125,7 @@ export default function FamilyMemberFormSection({
             <TextField
               label="First Name"
               name="memberFamilyFirstName"
+              required={!!family.contactRole}
               value={family.memberFamilyFirstName}
               onChange={(e) => handleChange(index, e)}
             />
@@ -128,6 +138,7 @@ export default function FamilyMemberFormSection({
             <TextField
               label="Last Name"
               name="memberFamilyLastName"
+              required={!!family.contactRole}
               value={family.memberFamilyLastName}
               onChange={(e) => handleChange(index, e)}
             />
@@ -137,7 +148,18 @@ export default function FamilyMemberFormSection({
               value={family.relationship}
               onChange={(e) => handleChange(index, e)}
             />
-            <Box />
+            <TextField select label="Contact role" name="contactRole"
+              value={family.contactRole ?? ''}
+              onChange={(e) => handleChange(index, e)}>
+              <MenuItem value="">No contact designation</MenuItem>
+              <MenuItem value="Beneficiary">Beneficiary</MenuItem>
+              <MenuItem value="Emergency Contact">Emergency Contact</MenuItem>
+            </TextField>
+            {!!family.contactRole && (
+              <TextField label="Contact phone" name="contactPhone" type="tel"
+                value={family.contactPhone ?? ''} required
+                onChange={(e) => handleChange(index, e)} />
+            )}
             <Box display="flex" justifyContent="end" gap={1}>
               <IconButton onClick={() => handleRemoveClick(index)} color="error">
                 <DeleteIcon />

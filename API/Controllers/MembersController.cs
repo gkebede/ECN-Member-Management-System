@@ -80,7 +80,7 @@ namespace API.Controllers
                 }
                 
                 var result = await Mediator.Send(new Update.Command(id, member));
-                return Ok(HandleResult(result));
+                return result.IsSuccess ? Ok(HandleResult(result)) : BadRequest(result.Error);
             }
             catch (ValidationException ex)
             {

@@ -74,8 +74,22 @@ namespace Application.MediatR
                 member.Addresses = JsonConvert.DeserializeObject<List<AddressDto>>(dto.AddressesJson ?? "[]")?
                     .Select(a => _mapper.Map<Address>(a)).ToList() ?? new List<Address>();
 
-                member.FamilyMembers = JsonConvert.DeserializeObject<List<FamilyMemberDto>>(dto.FamilyMembersJson ?? "[]")?
-                    .Select(f => _mapper.Map<FamilyMember>(f)).ToList() ?? new List<FamilyMember>();
+                List<FamilyMemberDto> familyMembers;
+                try
+                {
+                    familyMembers = string.IsNullOrWhiteSpace(dto.FamilyMembersJson)
+                        ? new List<FamilyMemberDto>()
+                        : JsonConvert.DeserializeObject<List<FamilyMemberDto>>(dto.FamilyMembersJson) ?? new List<FamilyMemberDto>();
+                }
+                catch (JsonException)
+                {
+                    return Result<string>.Failure("Invalid family member details.");
+                }
+
+                if (familyMembers.Any(f => f == null || !f.HasValidContactDetails()))
+                    return Result<string>.Failure("Select a contact role and enter a first name, last name, and phone number for each designated contact.");
+
+                member.FamilyMembers = familyMembers.Select(f => _mapper.Map<FamilyMember>(f)).ToList();
 
                 // Filter out empty payments (where PaymentType is null/empty) before mapping
                 var paymentDtos = JsonConvert.DeserializeObject<List<PaymentDto>>(dto.PaymentsJson ?? "[]") 

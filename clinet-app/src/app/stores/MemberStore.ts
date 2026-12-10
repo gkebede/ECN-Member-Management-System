@@ -109,6 +109,8 @@ class MemberStore {
           memberFamilyMiddleName: fm.memberFamilyMiddleName || fm.MemberFamilyMiddleName || '',
           memberFamilyLastName: fm.memberFamilyLastName || fm.MemberFamilyLastName || '',
           relationship: fm.relationship || fm.Relationship || '',
+          contactRole: fm.contactRole ?? fm.ContactRole ?? '',
+          contactPhone: fm.contactPhone ?? fm.ContactPhone ?? '',
         }));
         
         // Normalize incidents array
@@ -328,6 +330,8 @@ class MemberStore {
         memberFamilyMiddleName: fm.memberFamilyMiddleName || fm.MemberFamilyMiddleName || '',
         memberFamilyLastName: fm.memberFamilyLastName || fm.MemberFamilyLastName || '',
         relationship: fm.relationship || fm.Relationship || '',
+          contactRole: fm.contactRole ?? fm.ContactRole ?? '',
+          contactPhone: fm.contactPhone ?? fm.ContactPhone ?? '',
       }));
       
       // Normalize incidents array

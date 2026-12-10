@@ -33,6 +33,8 @@ const createMember = async (member: Member, files: File[] = []): Promise<string 
         MemberFamilyMiddleName: family.memberFamilyMiddleName,
         MemberFamilyLastName: family.memberFamilyLastName,
         Relationship: family.relationship,
+        ContactRole: family.contactRole,
+        ContactPhone: family.contactPhone,
       }))
     );
 

@@ -58,6 +58,12 @@ namespace Persistence.Migrations
                     b.Property<string>("Id")
                         .HasColumnType("nvarchar(450)");
 
+                    b.Property<string>("ContactPhone")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ContactRole")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("MemberFamilyFirstName")
                         .HasColumnType("nvarchar(max)");
 
@@ -205,9 +211,9 @@ namespace Persistence.Migrations
 
             modelBuilder.Entity("Domain.MemberFile", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<string>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier");
+                        .HasColumnType("nvarchar(36)");
 
                     b.Property<string>("FileDescription")
                         .HasColumnType("nvarchar(max)");

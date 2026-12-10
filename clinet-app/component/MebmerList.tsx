@@ -1,3 +1,4 @@
+import { getPaymentIncidents } from "../src/app/lib/paymentIncidents";
 import * as React from 'react';
 import { useState } from 'react';
 import {
@@ -135,7 +136,9 @@ const MemberList = function ({ members }: Props) {
                   </TableRow>
                 </TableHead>
                 <TableBody>
-                  {paginatedMembers.map((member, index) => (
+                  {paginatedMembers.map((member, index) => {
+                    const paymentIncidents = getPaymentIncidents(member);
+                    return (
                     <React.Fragment key={index}>
                       <TableRow sx={{ backgroundColor: index % 2 === 0 ? '#f5f5f5' : '#ffffff' }}>
                         <TableCell>
@@ -175,21 +178,9 @@ const MemberList = function ({ members }: Props) {
                                   {member.payments && member.payments.length > 0 ? (
                                     member.payments.map((payment, idx) => (
                                       <TableRow key={idx}>
+                                        <TableCell>{paymentIncidents[idx]?.eventNumber ?? "N/A"}</TableCell>
                                         <TableCell>
-                                          {member.incidents && member.incidents[idx] 
-                                            ? member.incidents[idx].eventNumber 
-                                            : member.incidents && member.incidents.length > 0
-                                            ? member.incidents[0].eventNumber
-                                            : "N/A"}
-                                        </TableCell>
-                                        <TableCell>
-                                          {member.incidents && member.incidents[idx] && member.incidents[idx].incidentDate
-                                            ? formatSafeDate(member.incidents[idx].incidentDate)
-                                            : member.incidents && member.incidents[idx] && member.incidents[idx].paymentDate
-                                            ? formatSafeDate(member.incidents[idx].paymentDate)
-                                            : member.incidents && member.incidents.length > 0
-                                            ? formatSafeDate(member.incidents[0].incidentDate || member.incidents[0].paymentDate)
-                                            : "N/A"}
+                                          {formatSafeDate(paymentIncidents[idx]?.incidentDate || paymentIncidents[idx]?.paymentDate)}
                                         </TableCell>
                                         <TableCell>
                                           {formatCurrency(payment.paymentAmount)}
@@ -239,7 +230,8 @@ const MemberList = function ({ members }: Props) {
                         </TableCell>
                       </TableRow>
                     </React.Fragment>
-                  ))}
+                    );
+                  })}
                 </TableBody>
               </Table>
 

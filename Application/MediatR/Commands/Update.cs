@@ -42,6 +42,9 @@ namespace Application.MediatR
 
             public async Task<Result<MemberDto>> Handle(Command request, CancellationToken cancellationToken)
             {
+                if (request.MemberDto.FamilyMembers?.Any(f => f == null || !f.HasValidContactDetails()) == true)
+                    return Result<MemberDto>.Failure("Select a contact role and enter a first name, last name, and phone number for each designated contact.");
+
                 // Load member with related data
                 var member = await _context.Members
                     .Include(m => m.Payments)

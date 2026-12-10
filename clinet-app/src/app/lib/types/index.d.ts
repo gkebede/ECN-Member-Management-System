@@ -48,6 +48,8 @@ export type FamilyMember = {
   memberFamilyMiddleName: string;
   memberFamilyLastName: string;
   relationship: string;
+  contactRole?: string;
+  contactPhone?: string;
 };
 
 export interface MemberFile {

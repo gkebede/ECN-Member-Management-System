@@ -15,6 +15,8 @@ namespace Domain
         [Display(Name = "Last Name")]
         public string MemberFamilyLastName { get; set; }
         public string Relationship { get; set; }
+        public string ContactRole { get; set; }
+        public string ContactPhone { get; set; }
 
 
         // Foreign key

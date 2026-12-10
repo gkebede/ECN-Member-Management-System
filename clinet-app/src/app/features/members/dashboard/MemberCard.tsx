@@ -1,3 +1,4 @@
+import { getPaymentIncidents } from "../../../lib/paymentIncidents";
 import {
   Box, Button, Card, CardActions, CardContent, CardHeader,
   Chip, Grid, Table, TableBody, TableCell,
@@ -21,6 +22,7 @@ type Props = {
 
 export default function MemberCard({ member, onDeleteClick }: Props) {
   const addresses = member.addresses ?? [];
+  const paymentIncidents = getPaymentIncidents(member);
   const navigate = useNavigate();
   const store = useStore();
   const { memberStore } = store;
@@ -216,21 +218,9 @@ export default function MemberCard({ member, onDeleteClick }: Props) {
                   {member.payments && member.payments.length > 0 ? (
                     member.payments.map((pmt, idx) => (
                       <TableRow key={idx}>
+                        <TableCell>{paymentIncidents[idx]?.eventNumber ?? "N/A"}</TableCell>
                         <TableCell>
-                          {member.incidents && member.incidents[idx] 
-                            ? member.incidents[idx].eventNumber 
-                            : member.incidents && member.incidents.length > 0
-                            ? member.incidents[0].eventNumber
-                            : "N/A"}
-                        </TableCell>
-                        <TableCell>
-                          {member.incidents && member.incidents[idx] && member.incidents[idx].incidentDate
-                            ? formatSafeDate(member.incidents[idx].incidentDate)
-                            : member.incidents && member.incidents[idx] && member.incidents[idx].paymentDate
-                            ? formatSafeDate(member.incidents[idx].paymentDate)
-                            : member.incidents && member.incidents.length > 0
-                            ? formatSafeDate(member.incidents[0].incidentDate || member.incidents[0].paymentDate)
-                            : "N/A"}
+                          {formatSafeDate(paymentIncidents[idx]?.incidentDate || paymentIncidents[idx]?.paymentDate)}
                         </TableCell>
                         <TableCell>
                           {formatCurrency(pmt.paymentAmount)}

@@ -60,6 +60,7 @@ function MemberForm() {
   const [selectedPaymentId, setSelectedPaymentId] = useState<string>('');
   const [fileDescription, setFileDescription] = useState<string>('');
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const updateMemberButtonRef = useRef<HTMLButtonElement>(null);
 
   const isEmailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(member.email);
   // In edit mode, show all sections even if middleName is empty
@@ -304,6 +305,14 @@ const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
       setFileDescription('');
       if (fileInputRef.current) {
         fileInputRef.current.value = '';
+      }
+
+      if (editMode) {
+        requestAnimationFrame(() => {
+          const button = updateMemberButtonRef.current;
+          button?.scrollIntoView({ block: 'nearest' });
+          button?.focus({ preventScroll: true });
+        });
       }
     } catch (error) {
       console.error("Upload failed:", error);
@@ -569,7 +578,7 @@ const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
 
           <Box display="flex" justifyContent="flex-end" gap={2} mt={4}>
             <Button onClick={handleCancel} color="inherit">Cancel</Button>
-            <Button type="submit" variant="contained" color="primary" disabled={!isBaseInfoFilled}>
+            <Button ref={updateMemberButtonRef} type="submit" variant="contained" color="primary" disabled={!isBaseInfoFilled}>
               {editMode ? 'Update Member' : 'Create Member'}
             </Button>
           </Box>

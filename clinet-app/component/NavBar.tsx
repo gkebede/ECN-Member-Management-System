@@ -13,12 +13,15 @@ import {
   TextField,
   Alert,
   MenuItem,
+  IconButton,
+  InputAdornment,
+  Tooltip,
 } from "@mui/material";
 
 import { useState } from "react";
 import type { FormEvent } from "react";
 import apiConfig from "../src/api-config.json";
-import { Diversity1, Add } from "@mui/icons-material";
+import { Diversity1, Add, Security, Visibility, VisibilityOff } from "@mui/icons-material";
 import { Link as RouterLink, useNavigate, useLocation } from "react-router-dom";
 import { observer } from "mobx-react-lite";
 import { useStore } from "../src/app/stores/store";
@@ -260,6 +263,9 @@ function PasswordManagement({ token }: { token: string }) {
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [showCurrent, setShowCurrent] = useState(false);
+  const [showNew, setShowNew] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
@@ -267,6 +273,7 @@ function PasswordManagement({ token }: { token: string }) {
   const clear = () => {
     setUsername(""); setCurrentPassword(""); setNewPassword("");
     setConfirmPassword(""); setError(""); setSuccess("");
+    setShowCurrent(false); setShowNew(false); setShowConfirm(false);
   };
   const close = () => { if (!busy) { clear(); setOpen(false); } };
 
@@ -276,6 +283,7 @@ function PasswordManagement({ token }: { token: string }) {
     if (newPassword !== confirmPassword) {
       setError("New passwords do not match."); return;
     }
+    setShowCurrent(false); setShowNew(false); setShowConfirm(false);
     setBusy(true);
     try {
       const base = (import.meta.env.VITE_API_URL ||
@@ -313,12 +321,14 @@ function PasswordManagement({ token }: { token: string }) {
 
   return (
     <>
-      <Button onClick={() => { clear(); setMode("change"); setOpen(true); }} sx={{ color: "white", textTransform: "none" }}>
-        Passwords
-      </Button>
+      <Tooltip title="Account security">
+        <IconButton aria-label="Account security" onClick={() => { clear(); setMode("change"); setOpen(true); }} sx={{ color: "white" }}>
+          <Security />
+        </IconButton>
+      </Tooltip>
       <Dialog open={open} onClose={close} fullWidth maxWidth="sm">
         <Box component="form" onSubmit={submit}>
-          <DialogTitle>Manage password</DialogTitle>
+          <DialogTitle>Account security</DialogTitle>
           <DialogContent sx={{ display: "flex", flexDirection: "column", gap: 2, pt: "12px !important" }}>
             <TextField select label="Action" value={mode} disabled={busy}
               onChange={event => { clear(); setMode(event.target.value === "reset" ? "reset" : "change"); }}>
@@ -327,12 +337,15 @@ function PasswordManagement({ token }: { token: string }) {
             </TextField>
             {mode === "reset" && <TextField required label="Target username" value={username} disabled={busy}
               onChange={event => setUsername(event.target.value)} autoComplete="off" />}
-            <TextField required type="password" label={mode === "reset" ? "Your administrator password" : "Current password"}
+            <TextField required type={showCurrent ? "text" : "password"} label={mode === "reset" ? "Your administrator password" : "Current password"}
+              slotProps={{ input: { endAdornment: passwordToggle(showCurrent, setShowCurrent, "current password", busy) } }}
               value={currentPassword} onChange={event => setCurrentPassword(event.target.value)} disabled={busy} autoComplete="current-password" />
-            <TextField required type="password" label="New password" value={newPassword}
+            <TextField required type={showNew ? "text" : "password"} label="New password"
+              slotProps={{ input: { endAdornment: passwordToggle(showNew, setShowNew, "new password", busy) } }} value={newPassword}
               onChange={event => setNewPassword(event.target.value)} disabled={busy} autoComplete="new-password"
               helperText="At least 7 characters, including uppercase, lowercase, a number and a symbol." />
-            <TextField required type="password" label="Confirm new password" value={confirmPassword}
+            <TextField required type={showConfirm ? "text" : "password"} label="Confirm new password"
+              slotProps={{ input: { endAdornment: passwordToggle(showConfirm, setShowConfirm, "confirmation password", busy) } }} value={confirmPassword}
               onChange={event => setConfirmPassword(event.target.value)} disabled={busy} autoComplete="new-password" />
             {error && <Alert severity="error">{error}</Alert>}
             {success && <Alert severity="success">{success}</Alert>}
@@ -344,5 +357,17 @@ function PasswordManagement({ token }: { token: string }) {
         </Box>
       </Dialog>
     </>
+  );
+}
+
+function passwordToggle(visible: boolean, setVisible: (next: boolean) => void, field: string, disabled: boolean) {
+  return (
+    <InputAdornment position="end">
+      <IconButton type="button" edge="end" disabled={disabled}
+        aria-label={(visible ? "Hide " : "Show ") + field} aria-pressed={visible}
+        onMouseDown={event => event.preventDefault()} onClick={() => setVisible(!visible)}>
+        {visible ? <VisibilityOff /> : <Visibility />}
+      </IconButton>
+    </InputAdornment>
   );
 }

@@ -1,5 +1,6 @@
 import {Avatar,  Box,  FormControlLabel, Paper,
-       TextField,  Typography,  Checkbox,  Button, Alert} from "@mui/material";
+       TextField,  Typography,  Checkbox,  Button, Alert, IconButton, InputAdornment} from "@mui/material";
+import { Visibility, VisibilityOff } from "@mui/icons-material";
 import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useState } from "react";
@@ -12,10 +13,12 @@ const LoginPage = observer(() => {
   const location = useLocation();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    setShowPassword(false);
     setError("");
     
     try {
@@ -86,7 +89,19 @@ const LoginPage = observer(() => {
             label="Password"
             fullWidth
             required
-            type="password"
+            type={showPassword ? "text" : "password"}
+            autoComplete="current-password"
+            slotProps={{ input: { endAdornment: (
+              <InputAdornment position="end">
+                <IconButton type="button" edge="end"
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  aria-pressed={showPassword}
+                  onMouseDown={event => event.preventDefault()}
+                  onClick={() => setShowPassword(visible => !visible)}>
+                  {showPassword ? <VisibilityOff /> : <Visibility />}
+                </IconButton>
+              </InputAdornment>
+            ) } }}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             sx={{ mb: 2 }}

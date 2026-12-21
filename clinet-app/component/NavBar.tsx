@@ -6,8 +6,18 @@ import {
   CssBaseline,
   Toolbar,
   Typography,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
+  TextField,
+  Alert,
+  MenuItem,
 } from "@mui/material";
 
+import { useState } from "react";
+import type { FormEvent } from "react";
+import apiConfig from "../src/api-config.json";
 import { Diversity1, Add } from "@mui/icons-material";
 import { Link as RouterLink, useNavigate, useLocation } from "react-router-dom";
 import { observer } from "mobx-react-lite";
@@ -184,6 +194,8 @@ const NavBar = observer(function NavBar() {
                   </Button>
                 )}
 
+                {userStore.isLoggedIn && <PasswordManagement token={userStore.token!} />}
+
                 {userStore.isLoggedIn ? (
                   <Button
                     onClick={handleLogout}
@@ -240,3 +252,97 @@ const NavBar = observer(function NavBar() {
 });
 
 export default NavBar;
+
+function PasswordManagement({ token }: { token: string }) {
+  const [open, setOpen] = useState(false);
+  const [mode, setMode] = useState<"change" | "reset">("change");
+  const [username, setUsername] = useState("");
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
+
+  const clear = () => {
+    setUsername(""); setCurrentPassword(""); setNewPassword("");
+    setConfirmPassword(""); setError(""); setSuccess("");
+  };
+  const close = () => { if (!busy) { clear(); setOpen(false); } };
+
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setError(""); setSuccess("");
+    if (newPassword !== confirmPassword) {
+      setError("New passwords do not match."); return;
+    }
+    setBusy(true);
+    try {
+      const base = (import.meta.env.VITE_API_URL ||
+        (import.meta.env.DEV ? "http://localhost:5000/api" : apiConfig.apiUrl)).replace(/\/+$/, "");
+      const response = await fetch(base + (mode === "change" ? "/account/change-password" : "/account/reset-password"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+        body: JSON.stringify(mode === "change"
+          ? { currentPassword, newPassword }
+          : { username: username.trim(), administratorPassword: currentPassword, newPassword }),
+        cache: "no-store",
+      });
+      if (response.ok) {
+        clear();
+        setSuccess("Password updated successfully. Use the new password the next time you sign in.");
+      } else if (response.status === 401) {
+        setError("Your session has expired. Sign in again.");
+      } else if (response.status === 403) {
+        setError("Only an authorized administrator can reset another account.");
+      } else if (response.status === 404) {
+        setError("Account not found, or the password feature is not deployed yet.");
+      } else if (response.status === 400) {
+        const data = await response.json().catch(() => null);
+        const errors = data?.errors ? Object.values(data.errors).flat().filter((v): v is string => typeof v === "string") : [];
+        setError(errors.join(" ") || "Check the current password and the new password requirements.");
+      } else {
+        setError("Password update failed. Please try again later.");
+      }
+    } catch {
+      setError("Unable to contact the server.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <>
+      <Button onClick={() => { clear(); setMode("change"); setOpen(true); }} sx={{ color: "white", textTransform: "none" }}>
+        Passwords
+      </Button>
+      <Dialog open={open} onClose={close} fullWidth maxWidth="sm">
+        <Box component="form" onSubmit={submit}>
+          <DialogTitle>Manage password</DialogTitle>
+          <DialogContent sx={{ display: "flex", flexDirection: "column", gap: 2, pt: "12px !important" }}>
+            <TextField select label="Action" value={mode} disabled={busy}
+              onChange={event => { clear(); setMode(event.target.value === "reset" ? "reset" : "change"); }}>
+              <MenuItem value="change">Change my password</MenuItem>
+              <MenuItem value="reset">Reset another account (administrator only)</MenuItem>
+            </TextField>
+            {mode === "reset" && <TextField required label="Target username" value={username} disabled={busy}
+              onChange={event => setUsername(event.target.value)} autoComplete="off" />}
+            <TextField required type="password" label={mode === "reset" ? "Your administrator password" : "Current password"}
+              value={currentPassword} onChange={event => setCurrentPassword(event.target.value)} disabled={busy} autoComplete="current-password" />
+            <TextField required type="password" label="New password" value={newPassword}
+              onChange={event => setNewPassword(event.target.value)} disabled={busy} autoComplete="new-password"
+              helperText="At least 7 characters, including uppercase, lowercase, a number and a symbol." />
+            <TextField required type="password" label="Confirm new password" value={confirmPassword}
+              onChange={event => setConfirmPassword(event.target.value)} disabled={busy} autoComplete="new-password" />
+            {error && <Alert severity="error">{error}</Alert>}
+            {success && <Alert severity="success">{success}</Alert>}
+          </DialogContent>
+          <DialogActions>
+            <Button onClick={close} disabled={busy}>Close</Button>
+            <Button type="submit" variant="contained" disabled={busy || !!success}>{busy ? "Saving…" : "Update password"}</Button>
+          </DialogActions>
+        </Box>
+      </Dialog>
+    </>
+  );
+}

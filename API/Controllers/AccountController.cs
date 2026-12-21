@@ -140,3 +140,72 @@ namespace API.Controllers
     }
 }
 
+
+
+namespace API.Controllers
+{
+    [ApiController]
+    [Authorize]
+    [Route("api/account")]
+    public sealed class PasswordController(UserManager<Member> users, ILogger<PasswordController> logger) : ControllerBase
+    {
+        [HttpPost("change-password")]
+        public async Task<IActionResult> ChangePassword(ChangePasswordRequest request)
+        {
+            var id = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            var user = id == null ? null : await users.FindByIdAsync(id);
+            if (user == null) return Unauthorized();
+            var result = await users.ChangePasswordAsync(user, request.CurrentPassword, request.NewPassword);
+            if (!result.Succeeded) return IdentityErrors(result);
+            logger.LogInformation("Password changed for member {MemberId}", user.Id);
+            return NoContent();
+        }
+
+        [Authorize(Policy = "EcnAdministrator")]
+        [HttpPost("reset-password")]
+        public async Task<IActionResult> ResetPassword(ResetPasswordRequest request)
+        {
+            var id = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            var admin = id == null ? null : await users.FindByIdAsync(id);
+            if (admin == null || !admin.IsAdmin) return Forbid();
+            if (!await users.CheckPasswordAsync(admin, request.AdministratorPassword))
+                return BadRequest(new { error = "Administrator password is incorrect." });
+
+            var target = await users.FindByNameAsync(request.Username.Trim());
+            if (target == null) return NotFound(new { error = "Member not found." });
+            if (target.Id == admin.Id)
+                return BadRequest(new { error = "Use Change Password for your own account." });
+
+            var token = await users.GeneratePasswordResetTokenAsync(target);
+            var result = await users.ResetPasswordAsync(target, token, request.NewPassword);
+            if (!result.Succeeded) return IdentityErrors(result);
+            logger.LogInformation("Administrator {AdministratorId} reset password for member {MemberId}", admin.Id, target.Id);
+            return NoContent();
+        }
+
+        private IActionResult IdentityErrors(IdentityResult result)
+        {
+            foreach (var error in result.Errors)
+                ModelState.AddModelError(error.Code, error.Description);
+            return ValidationProblem(ModelState);
+        }
+    }
+
+    public sealed class ChangePasswordRequest
+    {
+        [System.ComponentModel.DataAnnotations.Required, System.ComponentModel.DataAnnotations.StringLength(256)]
+        public string CurrentPassword { get; init; } = string.Empty;
+        [System.ComponentModel.DataAnnotations.Required, System.ComponentModel.DataAnnotations.StringLength(256)]
+        public string NewPassword { get; init; } = string.Empty;
+    }
+
+    public sealed class ResetPasswordRequest
+    {
+        [System.ComponentModel.DataAnnotations.Required, System.ComponentModel.DataAnnotations.StringLength(256)]
+        public string Username { get; init; } = string.Empty;
+        [System.ComponentModel.DataAnnotations.Required, System.ComponentModel.DataAnnotations.StringLength(256)]
+        public string AdministratorPassword { get; init; } = string.Empty;
+        [System.ComponentModel.DataAnnotations.Required, System.ComponentModel.DataAnnotations.StringLength(256)]
+        public string NewPassword { get; init; } = string.Empty;
+    }
+}
